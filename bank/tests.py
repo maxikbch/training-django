@@ -11,7 +11,6 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from clicker.models import GameState
 from .models import (
     BankAccount,
     BankTransaction,
@@ -82,44 +81,9 @@ class DepositServiceTests(TestCase):
             deposit_coins(self.user, 0)
 
 
-class DepositEndpointTests(TestCase):
-    def setUp(self):
-        self.user = User.objects.create_user("clienta", password="clave-secreta-1")
-
-    def _set_coins(self, coins):
-        # El estado del juego vive en la base (modelo GameState), no en sesión.
-        GameState.objects.update_or_create(
-            user=self.user, defaults={"coins": coins}
-        )
-
-    def test_deposito_vacia_monedas_de_sesion_al_banco(self):
-        self.client.force_login(self.user)
-        self._set_coins(500)
-
-        response = self.client.post(reverse("bank:deposit"))
-
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertTrue(data["success"])
-        self.assertEqual(data["bank_balance"], 500)
-        self.assertEqual(data["state"]["coins"], 0)
-
-        account = get_or_create_coin_account(self.user)
-        self.assertEqual(account.balance, Decimal("500"))
-
-    def test_deposito_sin_monedas_devuelve_400(self):
-        self.client.force_login(self.user)
-        self._set_coins(0)
-
-        response = self.client.post(reverse("bank:deposit"))
-
-        self.assertEqual(response.status_code, 400)
-        self.assertFalse(response.json()["success"])
-
-    def test_deposito_sin_login_devuelve_403(self):
-        response = self.client.post(reverse("bank:deposit"))
-
-        self.assertEqual(response.status_code, 403)
+# Nota: los tests de los endpoints de depósito/retiro se movieron a
+# `clicker/tests.py` (el puente con el banco ahora vive en el app clicker).
+# Acá quedan solo los tests de los *servicios* de depósito/retiro.
 
 
 class LedgerClassificationTests(TestCase):
@@ -170,54 +134,6 @@ class WithdrawServiceTests(TestCase):
         deposit_coins(self.user, 50)
         with self.assertRaises(ValueError):
             withdraw_coins(self.user, 100)
-
-
-class WithdrawEndpointTests(TestCase):
-    def setUp(self):
-        self.user = User.objects.create_user("clienta2", password="clave-secreta-1")
-
-    def _set_coins(self, coins):
-        # El estado del juego vive en la base (modelo GameState), no en sesión.
-        GameState.objects.update_or_create(
-            user=self.user, defaults={"coins": coins}
-        )
-
-    def test_retiro_pasa_monedas_del_banco_a_la_sesion(self):
-        self.client.force_login(self.user)
-        deposit_coins(self.user, 400)
-        self._set_coins(0)
-
-        response = self.client.post(reverse("bank:withdraw"), {"amount": 150})
-
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertTrue(data["success"])
-        self.assertEqual(data["bank_balance"], 250)
-        self.assertEqual(data["state"]["coins"], 150)
-
-    def test_retiro_sin_monto_saca_todo(self):
-        self.client.force_login(self.user)
-        deposit_coins(self.user, 400)
-        self._set_coins(10)
-
-        response = self.client.post(reverse("bank:withdraw"))
-
-        data = response.json()
-        self.assertEqual(data["bank_balance"], 0)
-        self.assertEqual(data["state"]["coins"], 410)
-
-    def test_retiro_sin_saldo_devuelve_400(self):
-        self.client.force_login(self.user)
-        self._set_coins(0)
-
-        response = self.client.post(reverse("bank:withdraw"))
-
-        self.assertEqual(response.status_code, 400)
-
-    def test_retiro_sin_login_devuelve_403(self):
-        response = self.client.post(reverse("bank:withdraw"))
-
-        self.assertEqual(response.status_code, 403)
 
 
 class PageTests(TestCase):

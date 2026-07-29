@@ -56,6 +56,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # WhiteNoise sirve los estáticos ya recolectados (comprimidos + con hash)
+    # sin depender de un servidor aparte. Va justo después de SecurityMiddleware.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -126,9 +129,11 @@ LOGOUT_REDIRECT_URL = "clicker:index"
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "es-ar"
 
-TIME_ZONE = "UTC"
+# La UI y hasta el CUIT son argentinos; el reloj de la app va en hora local.
+# Como `USE_TZ=True`, todo se guarda igual en UTC: esto solo afecta el display.
+TIME_ZONE = "America/Argentina/Buenos_Aires"
 
 USE_I18N = True
 
@@ -140,7 +145,77 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# `collectstatic` junta acá los estáticos de todos los apps para servirlos en
+# producción (WhiteNoise los toma desde este directorio).
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Almacenamiento de estáticos. En dev/tests se usa el backend por defecto (no
+# necesita `collectstatic`); el manifiesto comprimido de WhiteNoise —que versiona
+# con hash para cache-busting y exige haber corrido `collectstatic`— se activa
+# solo en producción, más abajo (bloque `if not DEBUG`).
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# Seguridad para producción. Solo se activa con `DEBUG=False` para no romper el
+# desarrollo local sobre HTTP. Deja limpio `manage.py check --deploy`.
+if not DEBUG:
+    # Estáticos versionados con hash + comprimidos (requiere `collectstatic`).
+    STORAGES["staticfiles"]["BACKEND"] = (
+        "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    )
+
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365  # 1 año
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    # Detrás de un proxy/balanceador que termina TLS y setea este header.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+
+# Logging: handler de consola para dev/prod. En dev el nivel de la app baja a
+# DEBUG; en prod queda en INFO y los errores de request se ven en `django.request`.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "simple": {
+            "format": "{levelname} {asctime} {name} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "simple",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "clicker": {"level": "DEBUG" if DEBUG else "INFO"},
+        "bank": {"level": "DEBUG" if DEBUG else "INFO"},
+        "accounts": {"level": "DEBUG" if DEBUG else "INFO"},
+    },
+}

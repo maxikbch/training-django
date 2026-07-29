@@ -9,6 +9,7 @@ jugar.
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 
@@ -38,6 +39,22 @@ class GameState(models.Model):
     class Meta:
         verbose_name = "partida"
         verbose_name_plural = "partidas"
+        constraints = [
+            # Invariantes de una partida: refuerzan en la base lo que hoy solo
+            # cuidan las vistas (nunca gastar más monedas de las que hay, etc.).
+            models.CheckConstraint(
+                condition=Q(coins__gte=0),
+                name="gamestate_coins_no_negativas",
+            ),
+            models.CheckConstraint(
+                condition=Q(generators__gte=0),
+                name="gamestate_generators_no_negativos",
+            ),
+            models.CheckConstraint(
+                condition=Q(click_upgrade_level__gte=0),
+                name="gamestate_click_level_no_negativo",
+            ),
+        ]
 
     def __str__(self):
         return f"Partida de {self.user} ({self.coins} monedas)"

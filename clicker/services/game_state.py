@@ -22,13 +22,23 @@ INITIAL_VALUES = {
 }
 
 
-def get_game_state(request):
+def get_game_state(request, *, lock=False):
     """
     Obtiene la partida del usuario logueado, creándola la primera vez.
 
     Requiere `request.user` autenticado (las vistas usan `@login_required`).
+
+    Con `lock=True` bloquea la fila (`SELECT ... FOR UPDATE`) para serializar
+    lecturas-modificación-escritura concurrentes sobre la misma partida (p. ej.
+    un click y el depósito llegando a la vez). Debe llamarse dentro de un
+    bloque `transaction.atomic()`; en SQLite el lock es un no-op y la garantía
+    la da la transacción, en Postgres serializa de verdad.
     """
-    state, _ = GameState.objects.get_or_create(user=request.user)
+    manager = GameState.objects
+    if lock:
+        manager = manager.select_for_update()
+
+    state, _ = manager.get_or_create(user=request.user)
     return state
 
 
@@ -37,8 +47,13 @@ def save_game_state(state):
 
 
 def reset_game_state(request):
-    """Reinicia la partida del usuario a los valores iniciales."""
-    state = get_game_state(request)
+    """
+    Reinicia la partida del usuario a los valores iniciales.
+
+    La vista que lo llama corre dentro de `transaction.atomic()`, así que toma
+    la fila con lock para no pisarse con otro request en curso.
+    """
+    state = get_game_state(request, lock=True)
 
     for field, value in INITIAL_VALUES.items():
         setattr(state, field, value)

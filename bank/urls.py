@@ -20,8 +20,6 @@ urlpatterns = [
         views.AccountDeleteView.as_view(),
         name="account_delete",
     ),
-    path("deposit/", views.deposit, name="deposit"),
-    path("withdraw/", views.withdraw, name="withdraw"),
     path("transfer/", views.transfer_view, name="transfer"),
     path("plazo-fijo/", views.open_deposit, name="open_fixed_term"),
     path(

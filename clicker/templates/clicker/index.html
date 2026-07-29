@@ -87,8 +87,20 @@
             buyGenerator: "{% url 'clicker:buy_generator' %}",
             collect: "{% url 'clicker:collect_generators' %}",
             reset: "{% url 'clicker:reset_game' %}",
-            deposit: "{% url 'bank:deposit' %}",
-            withdraw: "{% url 'bank:withdraw' %}",
+            deposit: "{% url 'clicker:deposit' %}",
+            withdraw: "{% url 'clicker:withdraw' %}",
+        };
+
+        // Estado inicial (pintado por el server). El frontend arranca de acá y
+        // luego calcula la producción idle localmente, sincronizando cada tanto.
+        const initialState = {
+            coins: {{ coins }},
+            coins_per_click: {{ coins_per_click }},
+            click_upgrade_level: {{ click_upgrade_level }},
+            click_upgrade_cost: {{ click_upgrade_cost }},
+            generators: {{ generators }},
+            generator_cost: {{ generator_cost }},
+            coins_per_second: {{ coins_per_second }},
         };
     </script>
 

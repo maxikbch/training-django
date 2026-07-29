@@ -1,6 +1,12 @@
 // Orquestación del juego.
-// Conecta los botones con la API y refresca la interfaz.
-// Depende de api.js (postRequest) y ui.js (updateInterface, showMessage, ...).
+// Conecta los botones con la API y mantiene el estado local en marcha.
+// Depende de api.js (postRequest) y ui.js (reconcile, render, accrueIdle, ...).
+
+// Cada cuánto repinta el contador de monedas idle localmente (sin red).
+const RENDER_INTERVAL_MS = 200;
+// Cada cuánto se sincroniza con el server la producción idle (una escritura).
+const SYNC_INTERVAL_MS = 20000;
+
 
 clickButton.addEventListener("click", async () => {
     try {
@@ -13,7 +19,7 @@ clickButton.addEventListener("click", async () => {
 
         const data = await postRequest(urls.click);
 
-        updateInterface(data.state);
+        reconcile(data.state);
     } catch (error) {
         showMessage(error.message, true);
     }
@@ -24,7 +30,7 @@ buyClickUpgradeButton.addEventListener("click", async () => {
     try {
         const data = await postRequest(urls.buyClickUpgrade);
 
-        updateInterface(data.state);
+        reconcile(data.state);
         showMessage(data.message);
     } catch (error) {
         showMessage(error.message, true);
@@ -36,7 +42,7 @@ buyGeneratorButton.addEventListener("click", async () => {
     try {
         const data = await postRequest(urls.buyGenerator);
 
-        updateInterface(data.state);
+        reconcile(data.state);
         showMessage(data.message);
     } catch (error) {
         showMessage(error.message, true);
@@ -56,7 +62,7 @@ resetButton.addEventListener("click", async () => {
     try {
         const data = await postRequest(urls.reset);
 
-        updateInterface(data.state);
+        reconcile(data.state);
         showMessage(data.message);
     } catch (error) {
         showMessage(error.message, true);
@@ -69,7 +75,7 @@ if (depositButton) {
         try {
             const data = await postRequest(urls.deposit);
 
-            updateInterface(data.state);
+            reconcile(data.state);
             bankBalanceElement.textContent = data.bank_balance;
             showMessage(data.message);
         } catch (error) {
@@ -84,7 +90,7 @@ if (withdrawButton) {
         try {
             const data = await postRequest(urls.withdraw);
 
-            updateInterface(data.state);
+            reconcile(data.state);
             bankBalanceElement.textContent = data.bank_balance;
             showMessage(data.message);
         } catch (error) {
@@ -94,14 +100,18 @@ if (withdrawButton) {
 }
 
 
-async function collectAutomaticProduction() {
+// Sincroniza la producción idle con el server (fuente de verdad) y reconcilia.
+async function syncWithServer() {
     try {
         const data = await postRequest(urls.collect);
-        updateInterface(data.state);
+        reconcile(data.state);
     } catch (error) {
-        console.error("No se pudo actualizar la producción:", error);
+        console.error("No se pudo sincronizar la producción:", error);
     }
 }
 
 
-window.setInterval(collectAutomaticProduction, 1000);
+// Arranque: partir del estado pintado por el server y poner en marcha los loops.
+reconcile(initialState);
+window.setInterval(accrueIdle, RENDER_INTERVAL_MS);
+window.setInterval(syncWithServer, SYNC_INTERVAL_MS);

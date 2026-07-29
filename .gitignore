@@ -6,6 +6,9 @@
 __pycache__/
 *.py[cod]
 
+# Estáticos recolectados por `collectstatic` (artefacto de build)
+/staticfiles/
+
 # Editores
 .vscode/
 .idea/

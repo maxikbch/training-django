@@ -14,13 +14,11 @@ from .account_views import (
 from .fixed_term_views import open_deposit, settle_deposit
 from .market_views import buy, market_page, prices, sell
 from .page_views import dashboard, statement
-from .transaction_views import deposit, transfer_view, withdraw
+from .transaction_views import transfer_view
 
 __all__ = [
     "dashboard",
     "statement",
-    "deposit",
-    "withdraw",
     "transfer_view",
     "open_deposit",
     "settle_deposit",
