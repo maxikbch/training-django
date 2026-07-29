@@ -1,0 +1,122 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Mercado · Coin Forge Bank</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'clicker/css/style.css' %}"
+    >
+</head>
+
+<body>
+    <main class="game-container">
+        <nav class="auth-nav">
+            <span class="auth-greeting">Hola, {{ user.username }}</span>
+            <a href="{% url 'bank:dashboard' %}">Volver al banco</a>
+            <a href="{% url 'clicker:index' %}">Al juego</a>
+        </nav>
+
+        <header class="game-header">
+            <p class="subtitle">Coin Forge Bank</p>
+            <h1>Mercado</h1>
+            <p>Comprá y vendé acciones. Los precios se mueven cada 15 segundos.</p>
+        </header>
+
+        <section class="stats-panel">
+            {% include "clicker/components/stat.html" with label="Saldo" value_id="bank-balance" value=coin_balance only %}
+        </section>
+
+        <section class="market-grid">
+            {% for row in stock_rows %}
+                <article class="market-card" data-ticker="{{ row.stock.ticker }}">
+                    <div class="market-card-header">
+                        <div>
+                            <strong>{{ row.stock.ticker }}</strong>
+                            <span class="market-name">{{ row.stock.name }}</span>
+                        </div>
+                        <span class="market-price" id="price-{{ row.stock.ticker }}">
+                            {{ row.stock.current_price }}
+                        </span>
+                    </div>
+
+                    <svg
+                        class="price-chart"
+                        viewBox="0 0 100 30"
+                        preserveAspectRatio="none"
+                    >
+                        <polyline fill="none" stroke-width="1" points=""></polyline>
+                    </svg>
+
+                    <form class="market-form bank-form" data-ticker="{{ row.stock.ticker }}">
+                        <input
+                            type="number"
+                            class="market-qty"
+                            name="quantity"
+                            min="1"
+                            value="1"
+                        >
+                        <button type="button" class="market-buy">Comprar</button>
+                        <button type="button" class="market-sell">Vender</button>
+                    </form>
+                </article>
+            {% endfor %}
+        </section>
+
+        <section class="bank-section">
+            <h2>Tu cartera</h2>
+            <table class="bank-table">
+                <thead>
+                    <tr>
+                        <th>Acción</th>
+                        <th>Cantidad</th>
+                        <th>Costo prom.</th>
+                        <th>Valor de mercado</th>
+                        <th>Ganancia / pérdida</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for holding in portfolio %}
+                        <tr>
+                            <td>{{ holding.stock.ticker }}</td>
+                            <td>{{ holding.quantity }}</td>
+                            <td>{{ holding.avg_cost }}</td>
+                            <td>{{ holding.market_value }}</td>
+                            <td class="{% if holding.unrealized_pnl < 0 %}pnl-negative{% else %}pnl-positive{% endif %}">
+                                {{ holding.unrealized_pnl }}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5">Todavía no tenés acciones.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <p id="message" class="message" aria-live="polite"></p>
+
+        <form id="csrf-form">
+            {% csrf_token %}
+        </form>
+    </main>
+
+    <script>
+        const urls = {
+            prices: "{% url 'bank:prices' %}",
+            buy: "{% url 'bank:buy' %}",
+            sell: "{% url 'bank:sell' %}",
+        };
+    </script>
+
+    <script src="{% static 'clicker/js/api.js' %}"></script>
+    <script src="{% static 'bank/js/market.js' %}"></script>
+</body>
+</html>

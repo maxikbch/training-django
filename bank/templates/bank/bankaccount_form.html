@@ -1,0 +1,42 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>{% if form.instance.pk %}Editar cuenta{% else %}Nueva cuenta{% endif %} · Coin Forge Bank</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'clicker/css/style.css' %}"
+    >
+</head>
+
+<body>
+    <main class="game-container">
+        <nav class="auth-nav">
+            <span class="auth-greeting">Hola, {{ user.username }}</span>
+            <a href="{% url 'bank:account_list' %}">Volver a cuentas</a>
+        </nav>
+
+        <header class="game-header">
+            <p class="subtitle">Coin Forge Bank</p>
+            <h1>{% if form.instance.pk %}Editar cuenta{% else %}Nueva cuenta{% endif %}</h1>
+        </header>
+
+        <section class="bank-section">
+            <form method="post" class="bank-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">Guardar</button>
+                <a href="{% url 'bank:account_list' %}">Cancelar</a>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

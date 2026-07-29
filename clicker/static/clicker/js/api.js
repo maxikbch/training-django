@@ -6,20 +6,30 @@ const csrfToken = document.querySelector(
 ).value;
 
 
-async function postRequest(url) {
-    const response = await fetch(url, {
+async function postRequest(url, data = null) {
+    const options = {
         method: "POST",
         headers: {
             "X-CSRFToken": csrfToken,
             "X-Requested-With": "XMLHttpRequest",
         },
-    });
+    };
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.message || "Ocurrió un error.");
+    // `data` opcional: se manda como form-urlencoded para que Django lo lea
+    // en `request.POST`. Sin `data`, el POST va sin cuerpo (caso del clicker).
+    if (data) {
+        options.body = new URLSearchParams(data);
+        options.headers["Content-Type"] =
+            "application/x-www-form-urlencoded";
     }
 
-    return data;
+    const response = await fetch(url, options);
+
+    const data_ = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data_.message || "Ocurrió un error.");
+    }
+
+    return data_;
 }

@@ -22,6 +22,7 @@
         <nav class="auth-nav">
             {% if user.is_authenticated %}
                 <span class="auth-greeting">Hola, {{ user.username }}</span>
+                <a href="{% url 'bank:dashboard' %}">Mi banco</a>
                 <form
                     class="auth-nav-form"
                     method="post"
@@ -50,6 +51,24 @@
 
         {% include "clicker/partials/upgrades.html" %}
 
+        {% if user.is_authenticated %}
+            <section class="bank-panel">
+                <p class="bank-balance">
+                    Banco:
+                    <strong id="bank-balance">{{ bank_balance }}</strong>
+                    monedas
+                </p>
+                <div class="bank-actions">
+                    <button id="deposit-button" type="button">
+                        Depositar en el banco
+                    </button>
+                    <button id="withdraw-button" type="button">
+                        Retirar del banco
+                    </button>
+                </div>
+            </section>
+        {% endif %}
+
         <p id="message" class="message" aria-live="polite"></p>
 
         <button id="reset-button" class="reset-button" type="button">
@@ -68,6 +87,8 @@
             buyGenerator: "{% url 'clicker:buy_generator' %}",
             collect: "{% url 'clicker:collect_generators' %}",
             reset: "{% url 'clicker:reset_game' %}",
+            deposit: "{% url 'bank:deposit' %}",
+            withdraw: "{% url 'bank:withdraw' %}",
         };
     </script>
 

@@ -5,6 +5,7 @@ Ambas devuelven HTTP 400 con `success: False` cuando el jugador no
 puede pagar el costo.
 """
 
+from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
@@ -17,14 +18,15 @@ from ..services.game_state import (
 from ..services.production import calculate_offline_production
 
 
+@login_required
 @require_POST
 def buy_click_upgrade(request):
     state = get_game_state(request)
     calculate_offline_production(state)
 
-    cost = get_click_upgrade_cost(state["click_upgrade_level"])
+    cost = get_click_upgrade_cost(state.click_upgrade_level)
 
-    if state["coins"] < cost:
+    if state.coins < cost:
         return JsonResponse(
             {
                 "success": False,
@@ -34,11 +36,11 @@ def buy_click_upgrade(request):
             status=400,
         )
 
-    state["coins"] -= cost
-    state["click_upgrade_level"] += 1
-    state["coins_per_click"] += 1
+    state.coins -= cost
+    state.click_upgrade_level += 1
+    state.coins_per_click += 1
 
-    save_game_state(request, state)
+    save_game_state(state)
 
     return JsonResponse(
         {
@@ -49,14 +51,15 @@ def buy_click_upgrade(request):
     )
 
 
+@login_required
 @require_POST
 def buy_generator(request):
     state = get_game_state(request)
     calculate_offline_production(state)
 
-    cost = get_generator_cost(state["generators"])
+    cost = get_generator_cost(state.generators)
 
-    if state["coins"] < cost:
+    if state.coins < cost:
         return JsonResponse(
             {
                 "success": False,
@@ -66,10 +69,10 @@ def buy_generator(request):
             status=400,
         )
 
-    state["coins"] -= cost
-    state["generators"] += 1
+    state.coins -= cost
+    state.generators += 1
 
-    save_game_state(request, state)
+    save_game_state(state)
 
     return JsonResponse(
         {

@@ -1,0 +1,54 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Borrar cuenta · Coin Forge Bank</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'clicker/css/style.css' %}"
+    >
+</head>
+
+<body>
+    <main class="game-container">
+        <nav class="auth-nav">
+            <span class="auth-greeting">Hola, {{ user.username }}</span>
+            <a href="{% url 'bank:account_list' %}">Volver a cuentas</a>
+        </nav>
+
+        <header class="game-header">
+            <p class="subtitle">Coin Forge Bank</p>
+            <h1>Borrar cuenta</h1>
+        </header>
+
+        {% if messages %}
+            <ul class="messages">
+                {% for message in messages %}
+                    <li class="message {{ message.tags }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <section class="bank-section">
+            <p>
+                ¿Seguro que querés borrar la cuenta
+                <strong>{{ object.alias }}</strong> ({{ object.number }})?
+                Esta acción no se puede deshacer.
+            </p>
+            <form method="post" class="bank-form">
+                {% csrf_token %}
+                <button type="submit">Sí, borrar</button>
+                <a href="{% url 'bank:account_list' %}">Cancelar</a>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

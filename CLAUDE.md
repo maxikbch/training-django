@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A Django learning project: **Coin Forge**, an incremental "clicker" game (UI text is in Spanish). The entire game — clicking for coins, buying click upgrades, and buying auto-generators — runs off Django's session; there are **no database models** for game state. The UI is server-rendered once, then driven by `fetch` POSTs to JSON endpoints.
+A Django learning project: **Coin Forge**, an incremental "clicker" game (UI text is in Spanish). The game — clicking for coins, buying click upgrades, and buying auto-generators — persists per-user state in the database (`clicker.GameState`, one row per `User`), so **you must be logged in to play**. The UI is server-rendered once, then driven by `fetch` POSTs to JSON endpoints.
 
 ## Commands
 
@@ -17,12 +17,12 @@ Use the project virtualenv at `.venv`. Prefix commands with `.venv/bin/python` (
 .venv/bin/python manage.py check            # system checks
 ```
 
-Migration commands are effectively no-ops today (no app models), but `makemigrations`/`migrate` still apply for Django's built-in apps against `db.sqlite3`.
+The `clicker` app now has a model (`GameState`), so `makemigrations`/`migrate` matter — run them against `db.sqlite3` after touching `clicker/models.py`.
 
 ## Architecture
 
 - **`config/`** — Django project package. `settings.py` uses SQLite, `DEBUG=True`, and only Django's contrib apps plus `clicker`. Root URLconf (`config/urls.py`) mounts admin at `admin/` and includes `clicker.urls` at the root.
-- **`clicker/`** — the single app. `models.py`, `admin.py`, and `tests.py` are all empty scaffolding. The code is split into two layers: **`services/`** (pure game logic, no Django request/response) and **`views/`** (thin HTTP orchestration).
+- **`clicker/`** — the clicker app. `models.py` holds the `GameState` model; the rest of the code is split into two layers: **`services/`** (pure game logic, no Django request/response) and **`views/`** (thin HTTP orchestration). Sibling apps `accounts` (auth) and `bank` (per-user coin vault, tied to `User` via `Company`) live alongside it.
 
 ### Layout
 
@@ -33,7 +33,7 @@ clicker/
 │   ├── action_views.py #   click, collect_generators, reset_game
 │   └── upgrade_views.py#   buy_click_upgrade, buy_generator
 ├── services/           # business logic; testable in isolation
-│   ├── game_state.py   #   SESSION_KEY, INITIAL_STATE, get/save/create_initial/serialize
+│   ├── game_state.py   #   get/save/reset_game_state/serialize (reads GameState by request.user)
 │   ├── production.py   #   calculate_offline_production
 │   └── costs.py        #   get_click_upgrade_cost, get_generator_cost (pure, no Django import)
 ├── templates/clicker/
@@ -48,16 +48,16 @@ clicker/
 └── urls.py
 ```
 
-### Game state lives in the session, not the DB
+### Game state lives in the DB, one row per user
 
-State logic is in [clicker/services/game_state.py](clicker/services/game_state.py). There is one `INITIAL_STATE` dict; per-visitor state is read from and written back to `request.session["clicker_state"]` (the `SESSION_KEY` constant) via `get_game_state` / `save_game_state`, and `create_initial_state()` builds a fresh copy with the clock started (used by both first-visit and `reset_game`). Costs live in [clicker/services/costs.py](clicker/services/costs.py) and scale exponentially — click upgrades `floor(10 * 1.5**level)`, generators `floor(25 * 1.7**count)`.
+State logic is in [clicker/services/game_state.py](clicker/services/game_state.py). Per-user state is a `GameState` row ([clicker/models.py](clicker/models.py), `OneToOneField` to `User`): `get_game_state(request)` does `get_or_create` for `request.user`, `save_game_state(state)` calls `state.save()`, and `reset_game_state(request)` restores the initial field values (from `INITIAL_VALUES`) with the clock restarted. Because state is keyed by user, **every clicker view is `@login_required`** — anonymous visitors are redirected to `accounts:login`. Costs live in [clicker/services/costs.py](clicker/services/costs.py) and scale exponentially — click upgrades `floor(10 * 1.5**level)`, generators `floor(25 * 1.7**count)`.
 
-**Idle production is time-based, not tick-based.** `calculate_offline_production` ([clicker/services/production.py](clicker/services/production.py)) compares `time.time()` against the stored `last_collection` timestamp and credits `elapsed_seconds * generators` coins. Because of this, **every view that touches state must call `calculate_offline_production(state)` before applying its own change**, otherwise pending idle coins get dropped when `last_collection` is reset. Follow this pattern when adding new endpoints.
+**Idle production is time-based, not tick-based.** `calculate_offline_production` ([clicker/services/production.py](clicker/services/production.py)) compares `timezone.now()` against the stored `last_collection` `DateTimeField` and credits `elapsed_seconds * generators` coins (it mutates the instance but does **not** save — the view persists). Because of this, **every view that touches state must call `calculate_offline_production(state)` before applying its own change**, otherwise pending idle coins get dropped when `last_collection` is reset. Follow this pattern when adding new endpoints.
 
 `serialize_state` (in `game_state.py`) is the single source of truth for the JSON shape sent to the frontend (it also computes the *next* upgrade/generator costs). Update it, and the corresponding fields in `ui.js`'s `updateInterface`, together.
 
 ### Request flow
 
 - `index` renders `templates/clicker/index.html` with the serialized state as template context (initial paint). The template is layout-only and pulls in `partials/stats.html`, `partials/click_button.html`, and `partials/upgrades.html`.
-- All mutations are `@require_POST` JSON endpoints named in [clicker/urls.py](clicker/urls.py) under `app_name = "clicker"`: `click`, `buy_click_upgrade`, `buy_generator`, `collect_generators`, `reset_game`. Purchase endpoints return HTTP 400 with `success: False` when the player can't afford the cost.
+- All mutations are `@login_required @require_POST` JSON endpoints named in [clicker/urls.py](clicker/urls.py) under `app_name = "clicker"`: `click`, `buy_click_upgrade`, `buy_generator`, `collect_generators`, `reset_game`. Purchase endpoints return HTTP 400 with `success: False` when the player can't afford the cost.
 - The template exposes reversed URLs to JS via a `urls` object in an inline `<script>`; the JS is split across `static/clicker/js/{api,ui,game}.js` loaded in that order. `api.js` handles CSRF + POSTing, `ui.js` owns the DOM, `game.js` wires button handlers and polls `collect/` every second to sync idle production. CSRF token is pulled from a hidden `#csrf-form` and sent as the `X-CSRFToken` header.

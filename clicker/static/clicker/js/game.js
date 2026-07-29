@@ -64,6 +64,36 @@ resetButton.addEventListener("click", async () => {
 });
 
 
+if (depositButton) {
+    depositButton.addEventListener("click", async () => {
+        try {
+            const data = await postRequest(urls.deposit);
+
+            updateInterface(data.state);
+            bankBalanceElement.textContent = data.bank_balance;
+            showMessage(data.message);
+        } catch (error) {
+            showMessage(error.message, true);
+        }
+    });
+}
+
+
+if (withdrawButton) {
+    withdrawButton.addEventListener("click", async () => {
+        try {
+            const data = await postRequest(urls.withdraw);
+
+            updateInterface(data.state);
+            bankBalanceElement.textContent = data.bank_balance;
+            showMessage(data.message);
+        } catch (error) {
+            showMessage(error.message, true);
+        }
+    });
+}
+
+
 async function collectAutomaticProduction() {
     try {
         const data = await postRequest(urls.collect);

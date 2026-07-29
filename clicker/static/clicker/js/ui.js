@@ -23,6 +23,11 @@ const buyGeneratorButton = document.querySelector("#buy-generator");
 const resetButton = document.querySelector("#reset-button");
 const messageElement = document.querySelector("#message");
 
+// El banco solo existe para usuarios logueados; pueden ser null.
+const depositButton = document.querySelector("#deposit-button");
+const withdrawButton = document.querySelector("#withdraw-button");
+const bankBalanceElement = document.querySelector("#bank-balance");
+
 
 function updateInterface(state) {
     coinsElement.textContent = state.coins;

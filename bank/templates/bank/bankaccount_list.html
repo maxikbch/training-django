@@ -1,0 +1,94 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Cuentas · Coin Forge Bank</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'clicker/css/style.css' %}"
+    >
+</head>
+
+<body>
+    <main class="game-container">
+        <nav class="auth-nav">
+            <span class="auth-greeting">Hola, {{ user.username }}</span>
+            <a href="{% url 'bank:dashboard' %}">Volver al banco</a>
+            <a href="{% url 'clicker:index' %}">Al juego</a>
+        </nav>
+
+        <header class="game-header">
+            <p class="subtitle">Coin Forge Bank</p>
+            <h1>Tus cuentas</h1>
+            <p>Administrá las cuentas de tu empresa.</p>
+        </header>
+
+        {% if messages %}
+            <ul class="messages">
+                {% for message in messages %}
+                    <li class="message {{ message.tags }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <section class="bank-section">
+            <div class="bank-section-header">
+                <h2>Cuentas</h2>
+                <a href="{% url 'bank:account_create' %}">+ Nueva cuenta</a>
+            </div>
+
+            <table class="bank-table accounts-table">
+                <thead>
+                    <tr>
+                        <th>Alias</th>
+                        <th>Número</th>
+                        <th>Moneda</th>
+                        <th>Saldo</th>
+                        <th>Movimientos</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for account in accounts %}
+                        <tr>
+                            <td>{{ account.alias }}</td>
+                            <td>{{ account.number }}</td>
+                            <td>{{ account.get_currency_display }}</td>
+                            <td>{{ account.balance }}</td>
+                            <td>{{ account.transactions.all|length }}</td>
+                            <td>{% if account.is_active %}Activa{% else %}Inactiva{% endif %}</td>
+                            <td>
+                                <a href="{% url 'bank:account_update' account.pk %}">Editar</a>
+                                <a href="{% url 'bank:account_delete' account.pk %}">Borrar</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7">Todavía no tenés cuentas.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        {% if is_paginated %}
+            <nav class="pagination">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}">‹ Anterior</a>
+                {% endif %}
+                <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}">Siguiente ›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </main>
+</body>
+</html>

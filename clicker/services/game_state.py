@@ -1,51 +1,50 @@
 """
 Estado del juego.
 
-Todo el estado por visitante vive en la sesión (`request.session`),
-no hay modelos de base de datos. Este módulo concentra cómo se lee,
-se guarda y se serializa ese estado.
+El estado por usuario vive en la base de datos (modelo `GameState`),
+no en la sesión. Este módulo concentra cómo se lee, se guarda, se
+reinicia y se serializa ese estado.
 """
 
-import time
+from django.utils import timezone
 
+from ..models import GameState
 from .costs import get_click_upgrade_cost, get_generator_cost
 
 
-SESSION_KEY = "clicker_state"
-
-INITIAL_STATE = {
+# Valores de una partida recién empezada. La fuente de verdad son los
+# `default=` del modelo; esto es solo para reiniciar campos en un reset.
+INITIAL_VALUES = {
     "coins": 0,
     "coins_per_click": 1,
     "click_upgrade_level": 0,
     "generators": 0,
-    "last_collection": None,
 }
 
 
 def get_game_state(request):
     """
-    Obtiene el estado del juego desde la sesión.
+    Obtiene la partida del usuario logueado, creándola la primera vez.
 
-    Si todavía no existe, crea el estado inicial.
+    Requiere `request.user` autenticado (las vistas usan `@login_required`).
     """
-    state = request.session.get(SESSION_KEY)
-
-    if state is None:
-        state = create_initial_state()
-        save_game_state(request, state)
-
+    state, _ = GameState.objects.get_or_create(user=request.user)
     return state
 
 
-def save_game_state(request, state):
-    request.session[SESSION_KEY] = state
-    request.session.modified = True
+def save_game_state(state):
+    state.save()
 
 
-def create_initial_state():
-    """Crea una copia fresca del estado inicial con el reloj arrancado."""
-    state = INITIAL_STATE.copy()
-    state["last_collection"] = time.time()
+def reset_game_state(request):
+    """Reinicia la partida del usuario a los valores iniciales."""
+    state = get_game_state(request)
+
+    for field, value in INITIAL_VALUES.items():
+        setattr(state, field, value)
+    state.last_collection = timezone.now()
+
+    state.save()
     return state
 
 
@@ -58,13 +57,13 @@ def serialize_state(state):
     actualizar `updateInterface` en el frontend.
     """
     return {
-        "coins": state["coins"],
-        "coins_per_click": state["coins_per_click"],
-        "click_upgrade_level": state["click_upgrade_level"],
+        "coins": state.coins,
+        "coins_per_click": state.coins_per_click,
+        "click_upgrade_level": state.click_upgrade_level,
         "click_upgrade_cost": get_click_upgrade_cost(
-            state["click_upgrade_level"]
+            state.click_upgrade_level
         ),
-        "generators": state["generators"],
-        "generator_cost": get_generator_cost(state["generators"]),
-        "coins_per_second": state["generators"],
+        "generators": state.generators,
+        "generator_cost": get_generator_cost(state.generators),
+        "coins_per_second": state.generators,
     }

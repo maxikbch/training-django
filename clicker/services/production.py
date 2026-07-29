@@ -3,10 +3,10 @@ Producción automática (idle) de los generadores.
 
 La producción es en base al tiempo transcurrido, no a "ticks":
 se compara el reloj actual contra el último `last_collection`
-guardado en el estado.
+guardado en el estado (un `DateTimeField`).
 """
 
-import time
+from django.utils import timezone
 
 
 def calculate_offline_production(state):
@@ -17,17 +17,17 @@ def calculate_offline_production(state):
 
     IMPORTANTE: toda vista que modifique el estado debe llamar a esta
     función ANTES de aplicar su propio cambio, para no descartar las
-    monedas idle pendientes.
+    monedas idle pendientes. No persiste sola: el `save` lo hace la vista.
     """
-    current_time = time.time()
-    last_collection = state.get("last_collection") or current_time
+    now = timezone.now()
+    last_collection = state.last_collection or now
 
-    elapsed_seconds = max(0, current_time - last_collection)
-    produced_coins = int(elapsed_seconds * state["generators"])
+    elapsed_seconds = max(0.0, (now - last_collection).total_seconds())
+    produced_coins = int(elapsed_seconds * state.generators)
 
-    state["last_collection"] = current_time
+    state.last_collection = now
 
     if produced_coins > 0:
-        state["coins"] += produced_coins
+        state.coins += produced_coins
 
     return produced_coins

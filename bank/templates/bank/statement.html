@@ -1,0 +1,98 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Extracto · Coin Forge Bank</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'clicker/css/style.css' %}"
+    >
+</head>
+
+<body>
+    <main class="game-container">
+        <nav class="auth-nav">
+            <span class="auth-greeting">Hola, {{ user.username }}</span>
+            <a href="{% url 'bank:dashboard' %}">Volver al banco</a>
+            <a href="{% url 'clicker:index' %}">Al juego</a>
+        </nav>
+
+        <header class="game-header">
+            <p class="subtitle">Coin Forge Bank</p>
+            <h1>Extracto</h1>
+            <p>Historial completo de movimientos.</p>
+        </header>
+
+        <form method="get" class="statement-filters">
+            <label>
+                Tipo
+                <select name="kind">
+                    <option value="">Todos</option>
+                    {% for value, label in kinds %}
+                        <option
+                            value="{{ value }}"
+                            {% if value == selected_kind %}selected{% endif %}
+                        >{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                Desde
+                <input type="date" name="desde" value="{{ date_from }}">
+            </label>
+            <label>
+                Hasta
+                <input type="date" name="hasta" value="{{ date_to }}">
+            </label>
+            <button type="submit">Filtrar</button>
+        </form>
+
+        <table class="bank-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Cuenta</th>
+                    <th>Tipo</th>
+                    <th>Monto</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in page %}
+                    <tr>
+                        <td>{{ tx.created_at|date:"d/m/Y H:i" }}</td>
+                        <td>{{ tx.account.alias }}</td>
+                        <td>{{ tx.get_kind_display }}</td>
+                        <td class="{% if tx.is_debit %}pnl-negative{% else %}pnl-positive{% endif %}">
+                            {{ tx.signed_amount }}
+                        </td>
+                        <td>{{ tx.description }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5">No hay movimientos para ese filtro.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if page.paginator.num_pages > 1 %}
+            <nav class="pagination">
+                {% if page.has_previous %}
+                    <a href="?kind={{ selected_kind }}&desde={{ date_from }}&hasta={{ date_to }}&page={{ page.previous_page_number }}">‹ Anterior</a>
+                {% endif %}
+                <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                    <a href="?kind={{ selected_kind }}&desde={{ date_from }}&hasta={{ date_to }}&page={{ page.next_page_number }}">Siguiente ›</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </main>
+</body>
+</html>

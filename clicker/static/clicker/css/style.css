@@ -262,6 +262,255 @@ button {
   color: #C8BECF;
 }
 
+/* --- Panel del banco (depósito de monedas) --- */
+.bank-panel {
+  align-items: center;
+  background: rgba(151, 105, 203, 0.12);
+  border: 1px solid rgba(151, 105, 203, 0.35);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 16px;
+}
+
+.bank-balance {
+  color: #C8BECF;
+  margin: 0;
+}
+
+.bank-balance strong {
+  color: #9EE6AE;
+}
+
+.bank-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.bank-actions button {
+  border: 0;
+  border-radius: 10px;
+  color: white;
+  cursor: pointer;
+  flex: 1;
+  font-weight: 800;
+  padding: 12px 16px;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+#deposit-button {
+  background: #2FA76A;
+}
+
+#deposit-button:hover {
+  background: #37C77E;
+  transform: translateY(-2px);
+}
+
+#withdraw-button {
+  background: #7754AE;
+}
+
+#withdraw-button:hover {
+  background: #9169CB;
+  transform: translateY(-2px);
+}
+
+/* --- Páginas del banco (dashboard / extracto / mercado) --- */
+.bank-section {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  margin-top: 16px;
+  padding: 18px;
+}
+
+.bank-section h2 {
+  font-size: 1rem;
+  margin: 0 0 12px;
+}
+
+.bank-section-header {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-between;
+}
+
+.bank-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.bank-table th,
+.bank-table td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.bank-table th {
+  color: #807888;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.pnl-positive {
+  color: #9EE6AE;
+  font-weight: 700;
+}
+
+.pnl-negative {
+  color: #FF9292;
+  font-weight: 700;
+}
+
+.tier-badge {
+  border-radius: 999px;
+  padding: 2px 12px;
+  text-transform: capitalize;
+}
+
+.tier-oro {
+  background: rgba(241, 210, 141, 0.2);
+  color: #F1D28D;
+}
+
+.tier-plata {
+  background: rgba(200, 190, 207, 0.2);
+  color: #C8BECF;
+}
+
+.tier-bronce {
+  background: rgba(151, 105, 203, 0.2);
+  color: #9169CB;
+}
+
+.leaderboard-me {
+  background: rgba(151, 105, 203, 0.14);
+}
+
+.bank-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.bank-form input,
+.bank-form select,
+.statement-filters input,
+.statement-filters select {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: white;
+  padding: 10px;
+}
+
+.bank-form button,
+.statement-filters button {
+  background: #7754AE;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  font-weight: 800;
+  padding: 10px 18px;
+}
+
+.bank-form button:hover,
+.statement-filters button:hover {
+  background: #9169CB;
+}
+
+.statement-filters {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.statement-filters label {
+  color: #807888;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+  gap: 4px;
+  text-transform: uppercase;
+}
+
+.pagination {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+/* --- Mercado de acciones --- */
+.market-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 16px;
+}
+
+.market-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.market-card-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.market-name {
+  color: #807888;
+  display: block;
+  font-size: 0.75rem;
+}
+
+.market-price {
+  color: #F1D28D;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.price-chart {
+  height: 60px;
+  margin: 12px 0;
+  width: 100%;
+}
+
+.market-form {
+  gap: 8px;
+}
+
+.market-qty {
+  width: 70px;
+}
+
+.market-buy {
+  background: #2FA76A !important;
+}
+
+.market-buy:hover {
+  background: #37C77E !important;
+}
+
+@media (max-width: 650px) {
+  .market-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 #csrf-form {
   display: none;
 }

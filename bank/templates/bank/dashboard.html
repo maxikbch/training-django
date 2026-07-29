@@ -1,0 +1,240 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Banco · Coin Forge</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'clicker/css/style.css' %}"
+    >
+</head>
+
+<body>
+    <main class="game-container">
+        <nav class="auth-nav">
+            <span class="auth-greeting">Hola, {{ user.username }}</span>
+            <a href="{% url 'clicker:index' %}">Volver al juego</a>
+            <a href="{% url 'bank:market' %}">Mercado</a>
+            <a href="{% url 'bank:account_list' %}">Cuentas</a>
+            <a href="{% url 'bank:statement' %}">Extracto</a>
+            <form
+                class="auth-nav-form"
+                method="post"
+                action="{% url 'accounts:logout' %}"
+            >
+                {% csrf_token %}
+                <button type="submit" class="auth-nav-link">
+                    Cerrar sesión
+                </button>
+            </form>
+        </nav>
+
+        <header class="game-header">
+            <p class="subtitle">Coin Forge Bank</p>
+            <h1>{{ company.name }}</h1>
+            <p>Administrá tu dinero fuera del juego.</p>
+        </header>
+
+        <section class="stats-panel">
+            {% include "clicker/components/stat.html" with label="Saldo" value_id="bank-balance" value=coin_balance only %}
+            <article class="stat">
+                <span>Nivel</span>
+                <strong class="tier-badge tier-{{ tier }}">{{ tier }}</strong>
+            </article>
+            {% include "clicker/components/stat.html" with label="Cuentas" value_id="account-count" value=accounts|length only %}
+        </section>
+
+        <section class="bank-section">
+            <h2>Tus cuentas</h2>
+            <table class="bank-table accounts-table">
+                <thead>
+                    <tr>
+                        <th>Alias</th>
+                        <th>Número</th>
+                        <th>Moneda</th>
+                        <th>Saldo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for account in accounts %}
+                        <tr>
+                            <td>{{ account.alias }}</td>
+                            <td>{{ account.number }}</td>
+                            <td>{{ account.get_currency_display }}</td>
+                            <td>{{ account.balance }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="bank-section">
+            <h2>Retirar al juego</h2>
+            <form id="withdraw-form" class="bank-form">
+                <input
+                    type="number"
+                    id="withdraw-amount"
+                    name="amount"
+                    min="1"
+                    placeholder="Monto (vacío = todo)"
+                >
+                <button type="submit">Retirar</button>
+            </form>
+        </section>
+
+        <section class="bank-section">
+            <h2>Transferir a otra empresa</h2>
+            <form id="transfer-form" class="bank-form">
+                <input
+                    type="text"
+                    id="transfer-destino"
+                    name="destino"
+                    placeholder="Usuario, CUIT o N° de cuenta"
+                    required
+                >
+                <input
+                    type="number"
+                    id="transfer-amount"
+                    name="amount"
+                    min="1"
+                    placeholder="Monto"
+                    required
+                >
+                <button type="submit">Transferir</button>
+            </form>
+        </section>
+
+        <section class="bank-section">
+            <h2>Plazos fijos</h2>
+            <form id="fixed-term-form" class="bank-form">
+                <input
+                    type="number"
+                    id="fixed-term-amount"
+                    name="amount"
+                    min="1"
+                    placeholder="Capital"
+                    required
+                >
+                <select id="fixed-term-plan" name="plan">
+                    {% for key, label in fixed_term_plans %}
+                        <option value="{{ key }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit">Abrir plazo fijo</button>
+            </form>
+
+            <table class="bank-table">
+                <thead>
+                    <tr>
+                        <th>Capital</th>
+                        <th>Interés proyectado</th>
+                        <th>Vence</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ft in fixed_terms %}
+                        <tr>
+                            <td>{{ ft.principal }}</td>
+                            <td class="pnl-positive">+{{ ft.projected_interest }}</td>
+                            <td>
+                                {{ ft.matures_at|date:"H:i:s" }}
+                                {% if ft.is_mature %}
+                                    <span class="pnl-positive">(vencido)</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button
+                                    type="button"
+                                    class="settle-fixed-term"
+                                    data-url="{% url 'bank:settle_fixed_term' ft.pk %}"
+                                >Liquidar</button>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4">No tenés plazos fijos abiertos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="bank-section">
+            <div class="bank-section-header">
+                <h2>Últimos movimientos</h2>
+                <a href="{% url 'bank:statement' %}">Ver extracto completo</a>
+            </div>
+            <table class="bank-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Tipo</th>
+                        <th>Monto</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in recent_transactions %}
+                        <tr>
+                            <td>{{ tx.created_at|date:"d/m/Y H:i" }}</td>
+                            <td>{{ tx.get_kind_display }}</td>
+                            <td class="{% if tx.is_debit %}pnl-negative{% else %}pnl-positive{% endif %}">
+                                {{ tx.signed_amount }}
+                            </td>
+                            <td>{{ tx.description }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4">Todavía no hay movimientos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="bank-section">
+            <h2>Ranking de empresas</h2>
+            <table class="bank-table leaderboard">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Empresa</th>
+                        <th>Saldo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for company_row in leaderboard %}
+                        <tr class="{% if company_row.pk == company.pk %}leaderboard-me{% endif %}">
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ company_row.name }}</td>
+                            <td>{{ company_row.balance }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <p id="message" class="message" aria-live="polite"></p>
+
+        <form id="csrf-form">
+            {% csrf_token %}
+        </form>
+    </main>
+
+    <script>
+        const urls = {
+            withdraw: "{% url 'bank:withdraw' %}",
+            transfer: "{% url 'bank:transfer' %}",
+            openFixedTerm: "{% url 'bank:open_fixed_term' %}",
+        };
+    </script>
+
+    <script src="{% static 'clicker/js/api.js' %}"></script>
+    <script src="{% static 'bank/js/dashboard.js' %}"></script>
+</body>
+</html>
