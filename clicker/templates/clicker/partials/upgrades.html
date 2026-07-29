@@ -1,0 +1,9 @@
+<section class="upgrades">
+    <h2>Mejoras</h2>
+
+    <div class="upgrade-grid">
+        {% include "clicker/components/upgrade_card.html" with icon="🔨" title="Martillo reforzado" description="Aumenta en 1 las monedas que conseguís con cada click." level_label="Nivel:" level_id="click-upgrade-level" level_value=click_upgrade_level button_id="buy-click-upgrade" cost_id="click-upgrade-cost" cost_value=click_upgrade_cost only %}
+
+        {% include "clicker/components/upgrade_card.html" with icon="⚙️" title="Generador automático" description="Produce una moneda por segundo, incluso cuando cerrás la página." level_label="Generadores:" level_id="generator-count" level_value=generators button_id="buy-generator" cost_id="generator-cost" cost_value=generator_cost only %}
+    </div>
+</section>

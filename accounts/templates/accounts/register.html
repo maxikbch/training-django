@@ -1,0 +1,61 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Crear cuenta · Coin Forge</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'clicker/css/style.css' %}"
+    >
+</head>
+
+<body>
+    <main class="game-container auth-container">
+        <header class="game-header">
+            <p class="subtitle">Coin Forge</p>
+            <h1>Crear cuenta</h1>
+            <p>Registrate para forjar tus monedas.</p>
+        </header>
+
+        <form class="auth-form" method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <ul class="form-errors">
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <small class="field-help">{{ field.help_text }}</small>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <small class="field-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button class="auth-button" type="submit">Crear cuenta</button>
+        </form>
+
+        <p class="auth-switch">
+            ¿Ya tenés cuenta?
+            <a href="{% url 'accounts:login' %}">Iniciá sesión</a>
+        </p>
+    </main>
+</body>
+</html>

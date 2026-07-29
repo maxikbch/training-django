@@ -1,0 +1,78 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Coin Clicker</title>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'clicker/css/style.css' %}"
+    >
+</head>
+
+<body>
+    <main class="game-container">
+        <nav class="auth-nav">
+            {% if user.is_authenticated %}
+                <span class="auth-greeting">Hola, {{ user.username }}</span>
+                <form
+                    class="auth-nav-form"
+                    method="post"
+                    action="{% url 'accounts:logout' %}"
+                >
+                    {% csrf_token %}
+                    <button type="submit" class="auth-nav-link">
+                        Cerrar sesión
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'accounts:login' %}">Iniciar sesión</a>
+                <a href="{% url 'accounts:register' %}">Crear cuenta</a>
+            {% endif %}
+        </nav>
+
+        <header class="game-header">
+            <p class="subtitle">Django Clicker</p>
+            <h1>Coin Forge</h1>
+            <p>Fabricá monedas y mejorá tu producción.</p>
+        </header>
+
+        {% include "clicker/partials/stats.html" %}
+
+        {% include "clicker/partials/click_button.html" %}
+
+        {% include "clicker/partials/upgrades.html" %}
+
+        <p id="message" class="message" aria-live="polite"></p>
+
+        <button id="reset-button" class="reset-button" type="button">
+            Reiniciar partida
+        </button>
+
+        <form id="csrf-form">
+            {% csrf_token %}
+        </form>
+    </main>
+
+    <script>
+        const urls = {
+            click: "{% url 'clicker:click' %}",
+            buyClickUpgrade: "{% url 'clicker:buy_click_upgrade' %}",
+            buyGenerator: "{% url 'clicker:buy_generator' %}",
+            collect: "{% url 'clicker:collect_generators' %}",
+            reset: "{% url 'clicker:reset_game' %}",
+        };
+    </script>
+
+    <script src="{% static 'clicker/js/api.js' %}"></script>
+    <script src="{% static 'clicker/js/ui.js' %}"></script>
+    <script src="{% static 'clicker/js/game.js' %}"></script>
+</body>
+</html>
